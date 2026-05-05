@@ -1,213 +1,227 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState } from "react";
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import { motion } from "framer-motion";
+import ParticleOrbs from "../components/ParticleOrbs";
+import Navbar from "../components/Navbar";
 
-const siddharthData = {
-  "profile": {
-    "name": "Siddharth Singh",
-    "location": "Patna, Bihar, India"
-  },
-  "weekly_hours": [2,4,3,6,5,8,7],
-  "monthly_data": [
-    { month: "Jan", hours: 25, courses: 1, points: 850 },
+const DATA = {
+  weekly_hours: [2, 4, 3, 6, 5, 8, 7],
+  monthly_data: [
+    { month: "Jan", hours: 25, courses: 1, points: 850  },
     { month: "Feb", hours: 32, courses: 2, points: 1200 },
-    { month: "Mar", hours: 28, courses: 1, points: 980 },
+    { month: "Mar", hours: 28, courses: 1, points: 980  },
     { month: "Apr", hours: 35, courses: 2, points: 1350 },
     { month: "May", hours: 42, courses: 3, points: 1680 },
-    { month: "Jun", hours: 38, courses: 2, points: 1520 }
+    { month: "Jun", hours: 38, courses: 2, points: 1520 },
   ],
-  "skill_progress": [
-    { skill: "JavaScript", level: 85, target: 90 },
-    { skill: "React", level: 78, target: 85 },
-    { skill: "Node.js", level: 65, target: 75 },
-    { skill: "Python", level: 55, target: 70 },
-    { skill: "MongoDB", level: 48, target: 60 },
-    { skill: "AWS", level: 35, target: 50 }
-  ]
+  skill_progress: [
+    { skill: "JavaScript", level: 85, target: 90, color: "#f59e0b" },
+    { skill: "React",      level: 78, target: 85, color: "#06b6d4" },
+    { skill: "Node.js",    level: 65, target: 75, color: "#10b981" },
+    { skill: "Python",     level: 55, target: 70, color: "#3b82f6" },
+    { skill: "MongoDB",    level: 48, target: 60, color: "#ec4899" },
+    { skill: "AWS",        level: 35, target: 50, color: "#a78bfa" },
+  ],
 };
 
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
 export default function Progress(): JSX.Element {
-  const [analysis, setAnalysis] = useState<string>("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string>("");
+  const [analysis, setAnalysis] = useState("");
+  const [loading, setLoading]   = useState(false);
+  const [error, setError]       = useState("");
 
-  async function callGemini(promptText: string) {
+  async function analyzeProgress() {
     const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
-    if (!apiKey) {
-      throw new Error("Gemini API key not found. Set VITE_GEMINI_API_KEY in .env");
-    }
-    const genAI = new GoogleGenerativeAI(apiKey);
-    const model = genAI.getGenerativeModel({ model: "gemini-pro" });
-    const result = await model.generateContent(promptText);
-    const response = await result.response;
-    return response.text();
-  }
-
-  async function analyzeProgressHandler() {
-    setLoading(true);
-    setError("");
-    const prompt = `Analyze Siddharth Singh's learning progress data: ${JSON.stringify(siddharthData)}. 
-    
-    Provide specific insights about:
-    1. Learning consistency and patterns
-    2. Skill development trajectory
-    3. Areas of strength and improvement
-    4. Personalized study plan for next month
-    5. Goal-setting recommendations
-    
-    Make it actionable and encouraging. Format as clear sections.`;
-    
+    if (!apiKey) { setError("Gemini API key not found."); return; }
+    setLoading(true); setError("");
     try {
-      const response = await callGemini(prompt);
-      setAnalysis(response);
-      localStorage.setItem('codify:progress:analysis', response);
-    } catch (e) {
-      setError("Failed to analyze progress. Check your API key configuration.");
+      const genAI = new GoogleGenerativeAI(apiKey);
+      const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+      const res   = await model.generateContent(
+        `Analyze Siddharth Singh's learning progress: ${JSON.stringify(DATA)}. Give specific insights on consistency, skill trajectory, strengths, a study plan for next month, and goal recommendations. Format as clear sections.`
+      );
+      const text = res.response.text();
+      setAnalysis(text);
+      localStorage.setItem("codify:progress:analysis", text);
+    } catch {
+      setError("Failed to analyse progress. Check your API key.");
     } finally {
       setLoading(false);
     }
   }
 
   function downloadCSV() {
-    const csvContent = [
+    const rows = [
       "Day,Hours,Cumulative",
-      ...siddharthData.weekly_hours.map((hours, index) => {
-        const cumulative = siddharthData.weekly_hours.slice(0, index + 1).reduce((sum, h) => sum + h, 0);
-        return `Day ${index + 1},${hours},${cumulative}`;
+      ...DATA.weekly_hours.map((h, i) => {
+        const cum = DATA.weekly_hours.slice(0, i + 1).reduce((s, x) => s + x, 0);
+        return `Day ${i + 1},${h},${cum}`;
       }),
-      "",
-      "Month,Hours,Courses,Points",
-      ...siddharthData.monthly_data.map(month => `${month.month},${month.hours},${month.courses},${month.points}`)
+      "", "Month,Hours,Courses,Points",
+      ...DATA.monthly_data.map(m => `${m.month},${m.hours},${m.courses},${m.points}`),
     ].join("\n");
-
-    const blob = new Blob([csvContent], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'siddharth_progress_data.csv';
-    a.click();
+    const url = URL.createObjectURL(new Blob([rows], { type: "text/csv" }));
+    Object.assign(document.createElement("a"), { href: url, download: "progress_data.csv" }).click();
     URL.revokeObjectURL(url);
   }
 
-  const maxWeeklyHours = Math.max(...siddharthData.weekly_hours);
-  const maxMonthlyHours = Math.max(...siddharthData.monthly_data.map(m => m.hours));
-  const cumulativeHours = siddharthData.weekly_hours.reduce((acc, hours, index) => {
-    acc.push((acc[index - 1] || 0) + hours);
-    return acc;
-  }, [] as number[]);
+  const maxW = Math.max(...DATA.weekly_hours);
+  const maxM = Math.max(...DATA.monthly_data.map(m => m.hours));
+  const cumH = DATA.weekly_hours.reduce<number[]>((acc, h, i) => {
+    acc.push((acc[i - 1] ?? 0) + h); return acc;
+  }, []);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-muted/30 to-primary/10">
-      {/* Navigation */}
-      <nav className="border-b border-border bg-background/80 backdrop-blur-sm">
-        <div className="max-w-7xl mx-auto px-6 py-4">
-          <div className="flex items-center justify-between">
-            <h1 className="text-xl font-bold text-primary">Learning Progress</h1>
-            <div className="flex space-x-6">
-              <a href="/dashboard" className="text-sm text-muted-foreground hover:text-primary transition-colors">Dashboard</a>
-              <a href="/courses" className="text-sm text-muted-foreground hover:text-primary transition-colors">Courses</a>
-              <a href="/roadmap" className="text-sm text-muted-foreground hover:text-primary transition-colors">Roadmap</a>
-              <a href="/progress" className="text-sm text-primary font-medium">Progress</a>
-              <a href="/profile" className="text-sm text-muted-foreground hover:text-primary transition-colors">Profile</a>
-              <a href="/resume-builder" className="text-sm text-muted-foreground hover:text-primary transition-colors">Resume Builder</a>
-            </div>
-          </div>
-        </div>
-      </nav>
-
-      <div className="max-w-7xl mx-auto px-6 py-10">
-        {/* Header */}
-        <div className="flex justify-between items-center mb-8">
-          <div>
-            <h1 className="text-3xl font-bold text-foreground mb-2">Progress Analytics</h1>
-            <p className="text-muted-foreground">Track your learning journey and growth over time</p>
-          </div>
-          <button
-            onClick={downloadCSV}
-            className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
-            aria-label="Download progress data as CSV"
-          >
+    <div className="page-root" style={{ background: "#04040e" }}>
+      <ParticleOrbs />
+      <Navbar
+        activePath="/progress"
+        rightContent={
+          <button onClick={downloadCSV} className="btn-glass flex items-center gap-1.5 text-xs">
             📊 Export CSV
           </button>
-        </div>
+        }
+      />
 
+      <div className="relative z-10 max-w-7xl mx-auto px-6 py-8">
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-          {/* Weekly Hours Chart */}
-          <div className="bg-card rounded-xl p-6 border border-border">
-            <h3 className="text-lg font-semibold text-foreground mb-4">Weekly Learning Hours</h3>
-            <div className="flex items-end space-x-3 h-48">
-              {siddharthData.weekly_hours.map((hours, index) => (
-                <div key={index} className="flex-1 flex flex-col items-center">
-                  <div 
-                    className="bg-gradient-to-t from-primary to-secondary rounded-t-md w-full transition-all duration-300 hover:opacity-80 relative group"
-                    style={{ height: `${(hours / maxWeeklyHours) * 160}px` }}
-                    role="img"
-                    aria-label={`Day ${index + 1}: ${hours} hours`}
-                  >
-                    <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-popover text-popover-foreground text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity">
-                      {hours}h
+        {/* Header */}
+        <motion.div
+          initial={{ opacity: 0, y: 28 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.65 }}
+          className="mb-10"
+        >
+          <h1 className="text-4xl font-black text-gradient mb-1">Progress Analytics</h1>
+          <p className="text-sm" style={{ color: "rgba(200,200,240,0.5)" }}>
+            Track your learning journey and growth over time
+          </p>
+        </motion.div>
+
+        {/* ── Charts row ─────────────────────────────────────────── */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+
+          {/* Weekly bar chart */}
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.15, duration: 0.6 }}
+            className="glass-card p-6"
+          >
+            <h3 className="section-title mb-6">Weekly Learning Hours</h3>
+            <div className="flex items-end gap-3 h-44" style={{ perspective: "700px" }}>
+              {DATA.weekly_hours.map((h, i) => (
+                <div key={i} className="flex-1 flex flex-col items-center gap-2 group">
+                  <div className="relative w-full">
+                    <motion.div
+                      className="chart-bar-3d w-full"
+                      initial={{ height: 0 }}
+                      animate={{ height: `${(h / maxW) * 144}px` }}
+                      transition={{ delay: i * 0.1 + 0.3, duration: 0.7, ease: "easeOut" }}
+                    />
+                    <div
+                      className="absolute -top-7 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded text-xs font-bold opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"
+                      style={{ background: "rgba(124,58,237,0.9)", color: "#fff", whiteSpace: "nowrap" }}
+                    >
+                      {h}h
                     </div>
                   </div>
-                  <span className="text-xs text-muted-foreground mt-2">D{index + 1}</span>
+                  <span className="text-xs" style={{ color: "rgba(180,180,220,0.5)" }}>{DAYS[i]}</span>
                 </div>
               ))}
             </div>
-          </div>
+          </motion.div>
 
-          {/* Cumulative Hours Line Chart */}
-          <div className="bg-card rounded-xl p-6 border border-border">
-            <h3 className="text-lg font-semibold text-foreground mb-4">Cumulative Hours</h3>
-            <div className="relative h-48">
-              <svg className="w-full h-full" viewBox="0 0 350 160">
+          {/* Cumulative line chart */}
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2, duration: 0.6 }}
+            className="glass-card p-6"
+          >
+            <h3 className="section-title mb-6">Cumulative Hours</h3>
+            <div className="relative h-44">
+              <svg className="w-full h-full" viewBox="0 0 350 160" preserveAspectRatio="none">
                 <defs>
-                  <linearGradient id="lineGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                    <stop offset="0%" style={{stopColor: 'hsl(var(--primary))', stopOpacity: 1}} />
-                    <stop offset="100%" style={{stopColor: 'hsl(var(--secondary))', stopOpacity: 1}} />
+                  <linearGradient id="lineGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%"   stopColor="#7c3aed" />
+                    <stop offset="100%" stopColor="#ec4899" />
                   </linearGradient>
+                  <linearGradient id="areaGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%"   stopColor="#7c3aed" stopOpacity="0.3" />
+                    <stop offset="100%" stopColor="#7c3aed" stopOpacity="0"   />
+                  </linearGradient>
+                  <filter id="glow">
+                    <feGaussianBlur stdDeviation="3" result="blur" />
+                    <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+                  </filter>
                 </defs>
+                {/* Area fill */}
+                <polygon
+                  fill="url(#areaGrad)"
+                  points={[
+                    ...cumH.map((h, i) => `${i * 50 + 25},${155 - (h / Math.max(...cumH)) * 130}`),
+                    `${(cumH.length - 1) * 50 + 25},155`, `25,155`
+                  ].join(" ")}
+                />
+                {/* Line */}
                 <polyline
                   fill="none"
-                  stroke="url(#lineGradient)"
-                  strokeWidth="3"
-                  points={cumulativeHours.map((hours, index) => 
-                    `${(index * 50) + 25},${160 - (hours / Math.max(...cumulativeHours) * 120)}`
-                  ).join(' ')}
+                  stroke="url(#lineGrad)"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  filter="url(#glow)"
+                  points={cumH.map((h, i) =>
+                    `${i * 50 + 25},${155 - (h / Math.max(...cumH)) * 130}`
+                  ).join(" ")}
                 />
-                {cumulativeHours.map((hours, index) => (
+                {/* Dots */}
+                {cumH.map((h, i) => (
                   <circle
-                    key={index}
-                    cx={(index * 50) + 25}
-                    cy={160 - (hours / Math.max(...cumulativeHours) * 120)}
+                    key={i}
+                    cx={i * 50 + 25}
+                    cy={155 - (h / Math.max(...cumH)) * 130}
                     r="4"
-                    fill="hsl(var(--primary))"
-                    className="hover:r-6 transition-all cursor-pointer"
+                    fill="#7c3aed"
+                    stroke="#c4b5fd"
+                    strokeWidth="1.5"
+                    className="cursor-pointer"
+                    filter="url(#glow)"
                   >
-                    <title>{hours} total hours by day {index + 1}</title>
+                    <title>{h}h total by {DAYS[i]}</title>
                   </circle>
                 ))}
               </svg>
             </div>
-          </div>
+          </motion.div>
         </div>
 
-        {/* Monthly Overview */}
-        <div className="bg-card rounded-xl p-6 border border-border mb-8">
-          <h3 className="text-lg font-semibold text-foreground mb-4">Monthly Overview</h3>
+        {/* ── Monthly overview ───────────────────────────────────── */}
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.3, duration: 0.6 }}
+          className="glass-card p-6 mb-6"
+        >
+          <h3 className="section-title mb-5">Monthly Overview</h3>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {/* Hours */}
             <div>
-              <h4 className="text-sm font-medium text-muted-foreground mb-3">Hours per Month</h4>
-              <div className="space-y-2">
-                {siddharthData.monthly_data.map((month) => (
-                  <div key={month.month} className="flex items-center justify-between">
-                    <span className="text-sm text-foreground">{month.month}</span>
-                    <div className="flex items-center space-x-2">
-                      <div 
-                        className="bg-gradient-to-r from-primary to-secondary h-2 rounded-full"
-                        style={{ width: `${(month.hours / maxMonthlyHours) * 60}px` }}
+              <p className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: "rgba(167,139,250,0.6)" }}>Hours per Month</p>
+              <div className="space-y-2.5">
+                {DATA.monthly_data.map((m) => (
+                  <div key={m.month} className="flex items-center gap-3">
+                    <span className="w-8 text-xs font-semibold" style={{ color: "rgba(220,220,255,0.75)" }}>{m.month}</span>
+                    <div className="flex-1 h-2 rounded-full overflow-hidden" style={{ background: "rgba(255,255,255,0.06)" }}>
+                      <motion.div
+                        className="progress-shimmer h-full"
+                        initial={{ width: 0 }}
+                        animate={{ width: `${(m.hours / maxM) * 100}%` }}
+                        transition={{ delay: 0.4, duration: 0.8, ease: "easeOut" }}
                       />
-                      <span className="text-sm text-muted-foreground w-8">{month.hours}h</span>
                     </div>
+                    <span className="w-8 text-xs text-right" style={{ color: "rgba(167,139,250,0.7)" }}>{m.hours}h</span>
                   </div>
                 ))}
               </div>
@@ -215,12 +229,12 @@ export default function Progress(): JSX.Element {
 
             {/* Courses */}
             <div>
-              <h4 className="text-sm font-medium text-muted-foreground mb-3">Courses Completed</h4>
-              <div className="space-y-2">
-                {siddharthData.monthly_data.map((month) => (
-                  <div key={month.month} className="flex items-center justify-between">
-                    <span className="text-sm text-foreground">{month.month}</span>
-                    <span className="text-sm text-primary font-medium">{month.courses} courses</span>
+              <p className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: "rgba(167,139,250,0.6)" }}>Courses Completed</p>
+              <div className="space-y-2.5">
+                {DATA.monthly_data.map((m) => (
+                  <div key={m.month} className="flex items-center justify-between">
+                    <span className="text-sm" style={{ color: "rgba(220,220,255,0.75)" }}>{m.month}</span>
+                    <span className="badge-neon">{m.courses} course{m.courses !== 1 ? "s" : ""}</span>
                   </div>
                 ))}
               </div>
@@ -228,86 +242,114 @@ export default function Progress(): JSX.Element {
 
             {/* Points */}
             <div>
-              <h4 className="text-sm font-medium text-muted-foreground mb-3">Points Earned</h4>
-              <div className="space-y-2">
-                {siddharthData.monthly_data.map((month) => (
-                  <div key={month.month} className="flex items-center justify-between">
-                    <span className="text-sm text-foreground">{month.month}</span>
-                    <span className="text-sm text-secondary font-medium">{month.points} pts</span>
+              <p className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: "rgba(167,139,250,0.6)" }}>Points Earned</p>
+              <div className="space-y-2.5">
+                {DATA.monthly_data.map((m) => (
+                  <div key={m.month} className="flex items-center justify-between">
+                    <span className="text-sm" style={{ color: "rgba(220,220,255,0.75)" }}>{m.month}</span>
+                    <span className="text-sm font-bold" style={{ color: "#ec4899" }}>{m.points.toLocaleString()} pts</span>
                   </div>
                 ))}
               </div>
             </div>
           </div>
-        </div>
+        </motion.div>
 
-        {/* Skill Progress */}
-        <div className="bg-card rounded-xl p-6 border border-border mb-8">
-          <h3 className="text-lg font-semibold text-foreground mb-4">Skill Development</h3>
-          <div className="space-y-4">
-            {siddharthData.skill_progress.map((skill) => (
-              <div key={skill.skill}>
-                <div className="flex justify-between items-center mb-1">
-                  <span className="text-sm font-medium text-foreground">{skill.skill}</span>
-                  <span className="text-sm text-muted-foreground">{skill.level}% / {skill.target}%</span>
+        {/* ── Skill progress ─────────────────────────────────────── */}
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.4, duration: 0.6 }}
+          className="glass-card p-6 mb-6"
+        >
+          <h3 className="section-title mb-5">Skill Development</h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-5">
+            {DATA.skill_progress.map((s, i) => (
+              <motion.div
+                key={s.skill}
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: i * 0.08 + 0.45 }}
+              >
+                <div className="flex justify-between items-center mb-2">
+                  <div className="flex items-center gap-2">
+                    <div className="w-2 h-2 rounded-full" style={{ background: s.color, boxShadow: `0 0 6px ${s.color}` }} />
+                    <span className="text-sm font-semibold" style={{ color: "rgba(220,220,255,0.85)" }}>{s.skill}</span>
+                  </div>
+                  <div className="text-xs" style={{ color: "rgba(180,180,220,0.55)" }}>
+                    <span style={{ color: s.color, fontWeight: 700 }}>{s.level}%</span>
+                    {" "}/ {s.target}% target
+                  </div>
                 </div>
-                <div className="w-full bg-muted rounded-full h-2 relative">
-                  <div 
-                    className="bg-gradient-to-r from-primary to-secondary h-2 rounded-full transition-all duration-500"
-                    style={{ width: `${skill.level}%` }}
-                    role="progressbar"
-                    aria-valuenow={skill.level}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-label={`${skill.skill} progress: ${skill.level}%`}
+                <div className="relative w-full h-2.5 rounded-full overflow-visible" style={{ background: "rgba(255,255,255,0.06)" }}>
+                  <motion.div
+                    className="h-full rounded-full"
+                    style={{ background: `linear-gradient(90deg, ${s.color}99, ${s.color})` }}
+                    initial={{ width: 0 }}
+                    animate={{ width: `${s.level}%` }}
+                    transition={{ delay: i * 0.08 + 0.5, duration: 0.9, ease: "easeOut" }}
                   />
-                  <div 
-                    className="absolute top-0 h-2 w-0.5 bg-muted-foreground"
-                    style={{ left: `${skill.target}%` }}
-                    title={`Target: ${skill.target}%`}
+                  {/* Target marker */}
+                  <div
+                    className="absolute top-1/2 -translate-y-1/2 w-0.5 h-4 rounded-full"
+                    style={{ left: `${s.target}%`, background: "rgba(255,255,255,0.3)" }}
+                    title={`Target: ${s.target}%`}
                   />
                 </div>
-              </div>
+              </motion.div>
             ))}
           </div>
-        </div>
+        </motion.div>
 
-        {/* AI Progress Analysis */}
-        <div className="bg-card rounded-xl p-6 border border-border">
-          <div className="flex justify-between items-center mb-4">
-            <h3 className="text-lg font-semibold text-foreground">AI Progress Analysis</h3>
+        {/* ── AI Analysis ────────────────────────────────────────── */}
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.5, duration: 0.6 }}
+          className="glass-card p-6"
+          style={{ border: "1px solid rgba(124,58,237,0.2)", animation: "pulseGlow 4s ease-in-out infinite" }}
+        >
+          <div className="flex items-center justify-between mb-5">
+            <div>
+              <h3 className="section-title mb-0.5">AI Progress Analysis</h3>
+              <p className="text-xs pl-3" style={{ color: "rgba(167,139,250,0.5)" }}>Powered by Gemini</p>
+            </div>
             <button
-              onClick={analyzeProgressHandler}
+              onClick={analyzeProgress}
               disabled={loading}
-              className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-50 transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
-              aria-label="Generate AI-powered progress analysis"
+              className="btn-glow flex items-center gap-2"
+              aria-label="Generate AI progress analysis"
             >
-              {loading ? "Analyzing..." : "🤖 Analyze Progress"}
+              <span>{loading ? "⏳" : "🤖"}</span>
+              <span>{loading ? "Analysing…" : "Analyse Progress"}</span>
             </button>
           </div>
 
           {error && (
-            <div className="bg-destructive/10 text-destructive p-3 rounded-lg text-sm mb-4">
+            <div className="p-3 rounded-xl text-sm mb-4" style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.25)", color: "#fca5a5" }}>
               {error}
             </div>
           )}
-          
-          {analysis && (
-            <div 
-              className="bg-muted/50 p-4 rounded-lg text-sm text-foreground whitespace-pre-wrap"
+
+          {analysis ? (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="p-4 rounded-xl text-sm leading-relaxed whitespace-pre-wrap"
+              style={{ background: "rgba(124,58,237,0.07)", border: "1px solid rgba(124,58,237,0.18)", color: "rgba(220,220,255,0.85)" }}
               aria-live="polite"
             >
               {analysis}
+            </motion.div>
+          ) : !error && (
+            <div className="text-center py-10" style={{ color: "rgba(167,139,250,0.45)" }}>
+              <div className="text-4xl mb-3">📈</div>
+              <p className="text-sm font-medium">Click "Analyse Progress" for AI-powered insights</p>
+              <p className="text-xs mt-1" style={{ color: "rgba(167,139,250,0.3)" }}>Analyses patterns and suggests improvements</p>
             </div>
           )}
+        </motion.div>
 
-          {!analysis && !error && (
-            <div className="text-center py-8 text-muted-foreground">
-              <p className="text-sm">Get personalized insights about your learning progress</p>
-              <p className="text-xs mt-2">AI will analyze your patterns and suggest improvements</p>
-            </div>
-          )}
-        </div>
       </div>
     </div>
   );

@@ -1,5 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import { motion } from "framer-motion";
+import ParticleOrbs from "../components/ParticleOrbs";
+import Navbar from "../components/Navbar";
 
 /**
  * Courses page (single-file)
@@ -635,82 +638,101 @@ export default function CoursesPage(): JSX.Element {
   /* -------------------------
      Render UI
      ------------------------- */
+
+  const COURSE_ICONS: Record<string, string> = {
+    "web-development": "🌐",
+    "data-science": "📊",
+  };
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-muted/30 to-primary/10">
-      {/* Navigation */}
-      <nav className="border-b border-border bg-background/80 backdrop-blur-sm">
-        <div className="max-w-7xl mx-auto px-6 py-4">
-          <div className="flex items-center justify-between">
-            <h1 className="text-xl font-bold text-primary">Codify Courses</h1>
-            <div className="flex space-x-6">
-              <a href="/dashboard" className="text-sm text-muted-foreground hover:text-primary transition-colors">Dashboard</a>
-              <a href="/courses" className="text-sm text-primary font-medium">Courses</a>
-              <a href="/roadmap" className="text-sm text-muted-foreground hover:text-primary transition-colors">Roadmap</a>
-              <a href="/progress" className="text-sm text-muted-foreground hover:text-primary transition-colors">Progress</a>
-              <a href="/profile" className="text-sm text-muted-foreground hover:text-primary transition-colors">Profile</a>
-              <a href="/resume-builder" className="text-sm text-muted-foreground hover:text-primary transition-colors">Resume Builder</a>
-            </div>
-          </div>
-        </div>
-      </nav>
+    <div className="page-root" style={{ background: "#04040e" }}>
+      <ParticleOrbs />
+      <Navbar activePath="/courses" />
 
-      <div className="max-w-6xl mx-auto px-6 py-10">
+      <div className="relative z-10 max-w-6xl mx-auto px-6 py-10">
         {/* Header */}
-        <div className="text-center mb-12">
-          <h1 className="text-4xl font-bold text-foreground mb-4">Courses to Explore</h1>
-          <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            Discover expertly crafted courses or generate personalized learning paths with AI
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.65 }}
+          className="text-center mb-12"
+        >
+          <h1 className="text-5xl font-black mb-4 text-gradient">Courses to Explore</h1>
+          <p className="text-lg max-w-2xl mx-auto" style={{ color: "rgba(200,200,240,0.55)" }}>
+            Discover expertly crafted courses or generate personalised learning paths with AI
           </p>
-        </div>
+        </motion.div>
 
-        {/* Generate Custom Course Button */}
-        <div className="text-center mb-8">
+        {/* Generate button */}
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.2, duration: 0.5 }}
+          className="text-center mb-10"
+        >
           <button
             onClick={() => setShowGenerateModal(true)}
-            className="px-6 py-3 bg-gradient-to-r from-primary to-secondary text-primary-foreground rounded-lg hover:opacity-90 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+            className="btn-glow inline-flex items-center gap-2 px-8 py-3.5 text-base"
           >
-            🤖 Generate Custom Course
+            <span>🤖</span> Generate Custom Course
           </button>
-        </div>
+        </motion.div>
 
         {/* Courses Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {courses.map((course) => (
-            <div
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {courses.map((course, i) => (
+            <motion.div
               key={course.id}
-              className="bg-card rounded-2xl p-6 border border-border shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
+              initial={{ opacity: 0, y: 28 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.08 + 0.25, duration: 0.55 }}
+              className="course-card p-6 flex flex-col"
             >
-              <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center text-2xl mb-4">
-                {course.source === "prebuilt" 
-                  ? (course.id === "web-development" ? "🌐" : "📊")
-                  : "🤖"
-                }
+              {/* Icon */}
+              <div
+                className="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl mb-5"
+                style={{
+                  background: course.source === "generated"
+                    ? "linear-gradient(135deg,rgba(236,72,153,0.2),rgba(124,58,237,0.2))"
+                    : "linear-gradient(135deg,rgba(124,58,237,0.2),rgba(6,182,212,0.2))",
+                  border: "1px solid rgba(124,58,237,0.25)",
+                  boxShadow: "0 0 20px rgba(124,58,237,0.15)",
+                }}
+              >
+                {COURSE_ICONS[course.id] ?? "🤖"}
               </div>
-              
-              <h3 className="text-xl font-semibold text-foreground mb-2">{course.title}</h3>
-              <p className="text-muted-foreground mb-4">{course.tagline || course.description}</p>
-              
-              <div className="space-y-2 mb-6">
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Level:</span>
-                  <span className="text-foreground">{course.level}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Duration:</span>
-                  <span className="text-foreground">{course.duration_hours} hours</span>
-                </div>
+
+              <h3 className="text-xl font-bold mb-2" style={{ color: "rgba(220,220,255,0.95)" }}>
+                {course.title}
+              </h3>
+              <p className="text-sm mb-5 flex-1" style={{ color: "rgba(180,180,220,0.55)" }}>
+                {course.tagline || course.description}
+              </p>
+
+              <div className="space-y-1.5 mb-5">
+                {course.level && (
+                  <div className="flex justify-between text-xs">
+                    <span style={{ color: "rgba(180,180,220,0.45)" }}>Level</span>
+                    <span className="font-semibold" style={{ color: "rgba(220,220,255,0.8)" }}>{course.level}</span>
+                  </div>
+                )}
+                {course.duration_hours && (
+                  <div className="flex justify-between text-xs">
+                    <span style={{ color: "rgba(180,180,220,0.45)" }}>Duration</span>
+                    <span className="font-semibold" style={{ color: "rgba(220,220,255,0.8)" }}>{course.duration_hours}h</span>
+                  </div>
+                )}
               </div>
 
               <div className="flex gap-2">
                 <button
                   onClick={() => handleLearnMore(course)}
                   disabled={generating}
-                  className="flex-1 px-4 py-2 bg-gradient-to-r from-primary to-secondary text-primary-foreground rounded-lg hover:opacity-90 disabled:opacity-50 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+                  className="btn-glow flex-1 text-sm py-2.5"
                   aria-label={`Learn more about ${course.title}`}
                 >
-                  {generating ? "Loading..." : "Learn More"}
+                  {generating ? "Loading…" : "Learn More"}
                 </button>
-                
                 {course.source === "generated" && (
                   <button
                     onClick={() => {
@@ -719,247 +741,183 @@ export default function CoursesPage(): JSX.Element {
                         persistCourses(next);
                       }
                     }}
-                    className="px-3 py-2 bg-destructive/10 text-destructive rounded-lg hover:bg-destructive/20 transition-colors"
+                    className="px-3 py-2 rounded-xl text-sm transition-all duration-200"
+                    style={{
+                      background: "rgba(239,68,68,0.1)",
+                      border: "1px solid rgba(239,68,68,0.2)",
+                      color: "#fca5a5",
+                    }}
                     aria-label={`Remove ${course.title}`}
                   >
                     ✕
                   </button>
                 )}
               </div>
-            </div>
+            </motion.div>
           ))}
         </div>
 
-        {/* Error Display */}
+        {/* Error */}
         {error && (
-          <div className="mt-8 bg-destructive/10 text-destructive p-4 rounded-lg text-center">
+          <div
+            className="mt-8 p-4 rounded-xl text-center text-sm"
+            style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.2)", color: "#fca5a5" }}
+          >
             {error}
           </div>
         )}
 
-        {/* Selected course detail modal */}
-        {selected && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-6">
-            <div
-              className="absolute inset-0 bg-black/60"
-              onClick={() => setSelected(null)}
-              aria-hidden
-            />
-            <div className="relative max-w-3xl w-full rounded-2xl bg-card p-6 border border-border shadow-xl max-h-[80vh] overflow-y-auto">
-              <div className="flex items-start justify-between mb-4">
-                <div>
-                  <h3 className="text-2xl font-bold text-foreground">{selected.title}</h3>
-                  {selected.tagline && (
-                    <p className="text-muted-foreground mt-1">{selected.tagline}</p>
-                  )}
-                  <p className="mt-2 text-foreground">{selected.description}</p>
-                </div>
-                <button
-                  onClick={() => setSelected(null)}
-                  className="text-muted-foreground hover:text-foreground"
-                  aria-label="Close details"
-                >
-                  ✕
-                </button>
-              </div>
-
-              <div className="mt-6">
-                <h4 className="text-lg font-semibold text-foreground mb-3">Course Modules</h4>
-                <div className="space-y-3">
-                  {selected.modules && selected.modules.length ? (
-                    selected.modules.map((m) => (
-                      <ModuleCard key={m.id} module={m} />
-                    ))
-                  ) : (
-                    <div className="text-muted-foreground">No modules available.</div>
-                  )}
-                </div>
-              </div>
-
-              <div 
-                className="mt-6 p-4 bg-muted/50 rounded-lg text-sm text-muted-foreground"
-                aria-live="polite"
-              >
-                Course details loaded successfully! Ready to start learning.
-              </div>
-            </div>
-          </div>
+        {/* AI status */}
+        {aiStatus && !error && (
+          <p className="mt-4 text-center text-xs" style={{ color: "rgba(167,139,250,0.6)" }}>{aiStatus}</p>
         )}
-
-        {/* Generate Custom Course modal */}
-        {showGenerateModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-6">
-            <div
-              className="absolute inset-0 bg-black/60"
-              onClick={() => setShowGenerateModal(false)}
-              aria-hidden
-            />
-            <form
-              onSubmit={handleGenerateSubmit}
-              className="relative max-w-2xl w-full rounded-2xl bg-card p-6 border border-border shadow-xl max-h-[80vh] overflow-y-auto"
-            >
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-xl font-bold text-foreground">Generate Custom Course</h3>
-                <button
-                  type="button"
-                  onClick={() => setShowGenerateModal(false)}
-                  className="text-muted-foreground hover:text-foreground"
-                  aria-label="Close generate modal"
-                >
-                  ✕
-                </button>
-              </div>
-
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-foreground mb-2">
-                    Course name <span className="text-destructive">*</span>
-                  </label>
-                  <input
-                    required
-                    value={form.title}
-                    onChange={(e) => setForm((s) => ({ ...s, title: e.target.value }))}
-                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-                    placeholder="e.g. Advanced React Patterns"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-foreground mb-2">
-                    Short tagline
-                  </label>
-                  <input
-                    value={form.tagline}
-                    onChange={(e) => setForm((s) => ({ ...s, tagline: e.target.value }))}
-                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-                    placeholder="e.g. Master advanced React concepts with real projects"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-foreground mb-2">
-                      Audience
-                    </label>
-                    <select
-                      value={form.audience}
-                      onChange={(e) => setForm((s) => ({ ...s, audience: e.target.value }))}
-                      className="w-full rounded-lg border border-border bg-background px-3 py-2 text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-                    >
-                      <option>Beginner</option>
-                      <option>Intermediate</option>
-                      <option>Advanced</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-foreground mb-2">
-                      Duration (hours)
-                    </label>
-                    <input
-                      type="number"
-                      min={1}
-                      max={200}
-                      value={form.duration_hours}
-                      onChange={(e) =>
-                        setForm((s) => ({ ...s, duration_hours: Number(e.target.value) }))
-                      }
-                      className="w-full rounded-lg border border-border bg-background px-3 py-2 text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-foreground mb-2">
-                    YouTube keywords (comma separated)
-                  </label>
-                  <input
-                    value={form.youtube_keywords}
-                    onChange={(e) => setForm((s) => ({ ...s, youtube_keywords: e.target.value }))}
-                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-                    placeholder="e.g. React hooks, state management, performance"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-foreground mb-2">
-                    Prerequisites (optional)
-                  </label>
-                  <input
-                    value={form.prerequisites}
-                    onChange={(e) => setForm((s) => ({ ...s, prerequisites: e.target.value }))}
-                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-                    placeholder="e.g. Basic JavaScript, HTML/CSS"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-foreground mb-2">
-                    Special requirements (optional)
-                  </label>
-                  <input
-                    value={form.special_requirements}
-                    onChange={(e) => setForm((s) => ({ ...s, special_requirements: e.target.value }))}
-                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-                    placeholder="e.g. Include hands-on projects, focus on performance"
-                  />
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <input id="confirmYT" type="checkbox" required className="h-4 w-4" />
-                  <label htmlFor="confirmYT" className="text-sm text-foreground">
-                    I confirm that recommended YouTube videos will be validated for licensing before use.
-                  </label>
-                </div>
-              </div>
-
-              <div className="mt-6 flex items-center gap-3">
-                <button
-                  type="submit"
-                  disabled={generating}
-                  className="px-4 py-2 bg-gradient-to-r from-primary to-secondary text-primary-foreground rounded-lg hover:opacity-90 disabled:opacity-50 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
-                >
-                  {generating ? "Generating..." : "Generate Course"}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    // fill demo values to speed up testing
-                    setForm({
-                      title: "Modern Web Development Mastery",
-                      tagline: "Build production-ready web applications with current tools",
-                      audience: "Intermediate",
-                      duration_hours: 25,
-                      youtube_keywords: "React, TypeScript, Tailwind, Deployment, Testing",
-                      prerequisites: "Basic JavaScript and HTML/CSS",
-                      special_requirements: "Include real-world project deployment",
-                      language: "English",
-                      tags: "web,react,typescript",
-                    });
-                  }}
-                  className="px-3 py-2 bg-muted text-muted-foreground hover:bg-muted/80 rounded-lg transition-colors"
-                >
-                  Fill Demo
-                </button>
-
-                {(error || aiStatus) && (
-                  <div className="ml-auto text-sm text-muted-foreground">
-                    {error || aiStatus}
-                  </div>
-                )}
-              </div>
-            </form>
-          </div>
-        )}
-
-        {/* Live region for screen readers */}
-        <div
-          ref={liveRegionRef}
-          aria-live="polite"
-          className="sr-only"
-        />
       </div>
+
+      {/* ── Course Detail Modal ─────────────────────────────────── */}
+      {selected && (
+        <div className="modal-overlay" onClick={() => setSelected(null)}>
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="modal-box"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between mb-5">
+              <div className="flex-1 pr-4">
+                <h3 className="text-2xl font-black text-gradient">{selected.title}</h3>
+                {selected.tagline && (
+                  <p className="mt-1 text-sm" style={{ color: "rgba(167,139,250,0.65)" }}>{selected.tagline}</p>
+                )}
+                <p className="mt-2 text-sm leading-relaxed" style={{ color: "rgba(200,200,240,0.7)" }}>
+                  {selected.description}
+                </p>
+              </div>
+              <button
+                onClick={() => setSelected(null)}
+                className="btn-glass px-3 py-2 rounded-lg text-lg flex-shrink-0"
+                aria-label="Close"
+              >✕</button>
+            </div>
+
+            <h4 className="section-title mb-3">Course Modules</h4>
+            <div className="space-y-3">
+              {selected.modules && selected.modules.length ? (
+                selected.modules.map((m) => (
+                  <ModuleCard key={m.id} module={m} />
+                ))
+              ) : (
+                <p style={{ color: "rgba(180,180,220,0.5)" }}>No modules available.</p>
+              )}
+            </div>
+
+            <div
+              className="mt-5 p-3 rounded-xl text-xs"
+              style={{ background: "rgba(124,58,237,0.08)", border: "1px solid rgba(124,58,237,0.18)", color: "rgba(167,139,250,0.7)" }}
+              aria-live="polite"
+            >
+              ✅ Course details loaded — ready to start learning!
+            </div>
+          </motion.div>
+        </div>
+      )}
+
+      {/* ── Generate Course Modal ───────────────────────────────── */}
+      {showGenerateModal && (
+        <div className="modal-overlay" onClick={() => setShowGenerateModal(false)}>
+          <motion.form
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            onSubmit={handleGenerateSubmit}
+            className="modal-box"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-xl font-black text-gradient">Generate Custom Course</h3>
+              <button type="button" onClick={() => setShowGenerateModal(false)} className="btn-glass px-3 py-2 rounded-lg">✕</button>
+            </div>
+
+            <div className="space-y-4">
+              {[
+                { label: "Course Name *", field: "title", placeholder: "e.g. Advanced React Patterns", required: true },
+                { label: "Short Tagline", field: "tagline", placeholder: "e.g. Master advanced React concepts" },
+                { label: "YouTube Keywords", field: "youtube_keywords", placeholder: "React hooks, state management" },
+                { label: "Prerequisites", field: "prerequisites", placeholder: "Basic JavaScript, HTML/CSS" },
+                { label: "Special Requirements", field: "special_requirements", placeholder: "Include hands-on projects" },
+              ].map(({ label, field, placeholder, required }) => (
+                <div key={field}>
+                  <label className="block text-xs font-semibold mb-1.5 uppercase tracking-wider" style={{ color: "rgba(167,139,250,0.7)" }}>
+                    {label}
+                  </label>
+                  <input
+                    required={required}
+                    value={(form as any)[field]}
+                    onChange={(e) => setForm((s) => ({ ...s, [field]: e.target.value }))}
+                    placeholder={placeholder}
+                    className="input-glass"
+                  />
+                </div>
+              ))}
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold mb-1.5 uppercase tracking-wider" style={{ color: "rgba(167,139,250,0.7)" }}>
+                    Audience
+                  </label>
+                  <select
+                    value={form.audience}
+                    onChange={(e) => setForm((s) => ({ ...s, audience: e.target.value }))}
+                    className="input-glass"
+                    style={{ cursor: "pointer" }}
+                  >
+                    <option>Beginner</option>
+                    <option>Intermediate</option>
+                    <option>Advanced</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1.5 uppercase tracking-wider" style={{ color: "rgba(167,139,250,0.7)" }}>
+                    Duration (hours)
+                  </label>
+                  <input
+                    type="number" min={1} max={200}
+                    value={form.duration_hours}
+                    onChange={(e) => setForm((s) => ({ ...s, duration_hours: Number(e.target.value) }))}
+                    className="input-glass"
+                  />
+                </div>
+              </div>
+
+              <label className="flex items-start gap-2 cursor-pointer">
+                <input id="confirmYT" type="checkbox" required className="mt-0.5 h-4 w-4 accent-violet-500" />
+                <span className="text-xs" style={{ color: "rgba(180,180,220,0.6)" }}>
+                  I confirm that recommended YouTube videos will be validated for licensing before use.
+                </span>
+              </label>
+            </div>
+
+            <div className="mt-6 flex items-center gap-3">
+              <button type="submit" disabled={generating} className="btn-glow">
+                {generating ? "Generating…" : "🚀 Generate Course"}
+              </button>
+              <button
+                type="button"
+                className="btn-glass"
+                onClick={() => setForm({ title: "Modern Web Dev Mastery", tagline: "Build production-ready apps", audience: "Intermediate", duration_hours: 25, youtube_keywords: "React,TypeScript", prerequisites: "Basic JS", special_requirements: "Real projects", language: "English", tags: "web,react" })}
+              >
+                Fill Demo
+              </button>
+              {(error || aiStatus) && (
+                <span className="ml-auto text-xs" style={{ color: error ? "#fca5a5" : "rgba(167,139,250,0.6)" }}>
+                  {error || aiStatus}
+                </span>
+              )}
+            </div>
+          </motion.form>
+        </div>
+      )}
+
+      {/* Screen-reader live region */}
+      <div ref={liveRegionRef} aria-live="polite" className="sr-only" />
     </div>
   );
 }
